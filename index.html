@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Complete Casino Simulator</title>
+<style>
+  body {
+    background: #121212;
+    color: #eee;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+  #container {
+    max-width: 960px;
+    margin: auto;
+    padding: 10px;
+  }
+  h1, h2 {
+    text-align: center;
+  }
+  #balance {
+    font-size: 1.3rem;
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+  #games-menu {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  button {
+    margin: 0 5px 10px 5px;
+    padding: 10px 15px;
+    background: #333;
+    color: #eee;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  button:hover {
+    background: #555;
+  }
+  #game-area {
+    min-height: 480px;
+    background: #222;
+    border-radius: 10px;
+    padding: 10px;
+    overflow-y: auto;
+  }
+  .card {
+    width: 50px;
+    height: 75px;
+    border-radius: 6px;
+    background: white;
+    color: black;
+    display: inline-block;
+    margin: 3px;
+    font-weight: bold;
+    line-height: 75px;
+    text-align: center;
+    user-select: none;
+  }
+  .card.red {
+    color: red;
+  }
+  .chip {
+    display: inline-block;
+    background: #f0ad4e;
+    color: black;
+    font-weight: bold;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    line-height: 30px;
+    margin: 2px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip.selected {
+    box-shadow: 0 0 8px 2px gold;
+  }
+  #password-prompt {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #222;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px #0f0;
+    width: 300px;
+    text-align: center;
+    z-index: 10;
+  }
+  #password-prompt input {
+    font-size: 1.2rem;
+    padding: 5px;
+    margin-top: 10px;
+    width: 80%;
+    border-radius: 5px;
+    border: none;
+  }
+  #password-message {
+    margin-top: 10px;
+    height: 1.5em;
+  }
+  #log {
+    background: #111;
+    color: #eee;
+    height: 120px;
+    overflow-y: auto;
+    padding: 5px;
+    margin-top: 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-family: monospace;
+  }
+  @media (max-width: 600px) {
+    .card {
+      width: 40px;
+      height: 60px;
+      line-height: 60px;
+      font-size: 0.8rem;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="container">
+  <h1>Complete Casino Simulator</h1>
+  <div id="balance">Balance: $<span id="balance-amount">100000</span></div>
+  <div id="games-menu">
+    <button onclick="startGame('blackjack')">Blackjack</button>
+    <button onclick="startGame('roulette')">Roulette</button>
+    <button onclick="startGame('baccarat')">Baccarat</button>
+    <button onclick="startGame('5card')">5-Card Draw Poker</button>
+    <button onclick="startGame('texas')">Texas Hold’em Poker</button>
+    <button onclick="startGame('slots')">Slots</button>
+    <button onclick="startGame('russian')">Russian Roulette</button>
+  </div>
+  <div id="game-area"></div>
+  <div style="text-align:center;">
+    <button onclick="showPasswordPrompt()">Enter Password</button>
+  </div>
+</div>
+
+<div id="password-prompt" role="dialog" aria-modal="true" aria-labelledby="password-label">
+  <div id="password-label" style="font-weight:bold; font-size:1.2rem;">Enter Password</div>
+  <input id="password-input" type="password" aria-describedby="password-message" />
+  <div>
+    <button onclick="checkPassword()">Submit</button>
+    <button onclick="closePasswordPrompt()">Cancel</button>
+  </div>
+  <div id="password-message" aria-live="polite"></div>
+</div>
+
+<script>
+// === GLOBAL STATE ===
+let balance = 100000;
+const BONUS_PASSWORD = '7777';
+const BONUS_AMOUNT = 50000;
+
+// Load and Save balance to localStorage
+function saveState() {
+  localStorage.setItem('casinoBalance', balance);
+}
+function loadState() {
+  let saved = localStorage.getItem('casinoBalance');
+  if(saved) balance = parseInt(saved);
+  updateBalanceDisplay();
+}
+function updateBalanceDisplay() {
+  document.getElementById('balance-amount').textContent = balance.toLocaleString();
+}
+
+// === PASSWORD PROMPT ===
+function showPasswordPrompt() {
+  const prompt = document.getElementById('password-prompt');
+  document.getElementById('password-message').textContent = '';
+  document.getElementById('password-input').value = '';
+  prompt.style.display = 'block';
+  document.getElementById('password-input').focus();
+}
+function closePasswordPrompt() {
+  document.getElementById('password-prompt').style.display = 'none';
+}
+function checkPassword() {
+  const val = document.getElementById('password-input').value;
+  const msg = document.getElementById('password-message');
+  if(val === BONUS_PASSWORD){
+    balance += BONUS_AMOUNT;
+    saveState();
+    updateBalanceDisplay();
+    msg.style.color = 'lime';
+    msg.textContent = `Password correct! +$${BONUS_AMOUNT.toLocaleString()}`;
+    setTimeout(closePasswordPrompt, 1500);
+  } else {
+    msg.style.color = 'red';
+    msg.textContent = 'Incorrect password.';
+  }
+}
+
+// === UTILS ===
+const SUITS = ['♠', '♥', '♦', '♣'];
+const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+function createDeck() {
+  let deck = [];
+  for(let s=0; s<SUITS.length; s++) {
+    for(let r=0; r<RANKS.length; r++) {
+      deck.push({suit: SUITS[s], rank: RANKS[r], value: r+2});
+    }
+  }
+  return shuffle(deck);
+}
+function shuffle(array) {
+  for(let i = array.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+function cardToHtml(card){
+  const redSuits = ['♥','♦'];
+  let cls = 'card' + (redSuits.includes(card.suit) ? ' red' : '');
+  return `<div class="${cls}">${card.rank}${card.suit}</div>`;
+}
+function clearGameArea() {
+  document.getElementById('game-area').innerHTML = '';
+}
+function createButton(text, onClick, cls='') {
+  let btn = document.createElement('button');
+  btn.textContent = text;
+  if(cls) btn.className = cls;
+  btn.onclick = onClick;
+  return btn;
+}
+function createChip(value, onClick) {
+  let chip = document.createElement('div');
+  chip.className = 'chip';
+  chip.textContent = `$${value}`;
+  chip.onclick = onClick;
+  return chip;
+}
+
+// Poker hand evaluator (5-card and Texas Hold’em)
+function evaluatePokerHand(cards) {
+  // cards: [{rank,value,suit}]
+  // Returns {rank: n, name: 'Full House', highCards: [...]}
+  // Full poker hand ranking for 5 or 7 cards (7 cards for Texas Hold’em)
+
+  // Helper to count ranks and suits
+  let ranksCount = {};
+  let suitsCount = {};
+  let values = cards.map(c => c.value).sort((a,b)=>b-a);
+  cards.forEach(c => {
+    ranksCount[c.value] = (ranksCount[c.value]||0)+1;
+    suitsCount[c.suit] = (suitsCount[c.suit]||0)+1;
+  });
+
+  // Flush check
+  let flushSuit = null;
+  for(let s in suitsCount){
+    if(suitsCount[s]>=5){
+      flushSuit = s;
+      break;
+    }
+  }
+
+  // Straight check helper
+  function getStraight(vals){
+    vals = [...new Set(vals)].sort((a,b)=>b-a);
+    for(let i=0; i<=vals.length-5; i++){
+      let seq = vals.slice(i,i+5);
+      if(seq[0]-seq[4] === 4) return seq[0];
+    }
+    // Ace-low straight check (A=14,2,3,4,5)
+    if(vals.includes(14) && vals.includes(5) && vals.includes(4) && vals.includes(3) && vals.includes(2)) return 5;
+    return null;
+  }
+
+  // Filter flush cards if flush exists
+  let flushCards = [];
+  if(flushSuit){
+    flushCards = cards.filter(c=>c.suit===flushSuit).map(c=>c.value).sort((a,b)=>b-a);
+  }
+
+  let straightHigh = getStraight(values);
+  let straightFlushHigh = null;
+  if(flushCards.length >=5){
+    straightFlushHigh = getStraight(flushCards);
+  }
+
+  // Check groups
+  let counts = Object.values(ranksCount).sort((a,b)=>b-a);
+  let four = counts.includes(4);
+  let three = counts.includes(3);
+  let pairs = counts.filter(c=>c===2).length;
+
+  if(straightFlushHigh){
+    if(straightFlushHigh === 14) return {rank:10, name:'Royal Flush', highCards:[14]};
+    return {rank:9, name:'Straight Flush', highCards:[straightFlushHigh]};
+  }
+  if(four) return {rank:8, name:'Four of a Kind', highCards: values};
+  if(three && pairs >=1) return {rank:7, name:'Full House', highCards: values};
+  if(flushSuit) return {rank:6, name:'Flush', highCards: flushCards};
+  if(straightHigh) return {rank:5, name:'Straight', highCards:[straightHigh]};
+  if(three) return {rank:4, name:'Three of a Kind', highCards: values};
+  if(pairs >=2) return {rank:3, name:'Two Pair', highCards: values};
+  if(pairs === 1) return {rank:2, name:'One Pair', highCards: values};
+  return {rank:1, name:'High Card', highCards: values};
+}
+
+function comparePokerHands(h1, h2) {
+  if(h1.rank > h2.rank) return 1;
+  if(h1.rank < h2.rank) return -1;
+  // If same rank compare highCards array
+  for(let i=0; i<Math.min(h1.highCards.length,h2.highCards.length); i++){
+    if(h1.highCards[i] > h2.highCards[i]) return 1;
+    if(h1.highCards[i] < h2.highCards[i]) return -1;
+  }
+  return 0;
+}
+
+// =============== Games Start ===============
+
+// --- Blackjack ---
+const Blackjack = (() => {
+  let deck = [];
+  let playerCards = [];
+  let dealerCards = [];
+  let bet = 0;
+
+  function cardValue(card){
+    if(['J','Q','K'].includes(card.rank)) return 10;
+    if(card.rank === 'A') return 11;
+    return parseInt(card.rank);
+  }
+
+  function handValue(cards){
+    let total = 0;
+    let aces = 0;
+    cards.forEach(c => {
+      let val = cardValue(c);
+      total += val;
+      if(c.rank === 'A') aces++;
+    });
+    while(total > 21 && aces > 0){
+      total -= 10;
+      aces--;
+    }
+    return total;
+  }
+
+  function dealInitial(){
+    deck = createDeck();
+    playerCards = [deck.pop(), deck.pop()];
+    dealerCards = [deck.pop(), deck.pop()];
+  }
+
+  function renderCards(cards, hideSecond=false){
+    let html = '';
+    cards.forEach((c,i) => {
+      if(i === 1 && hideSecond) html += `<div class="card" style="background:#444;"></div>`;
+      else html += cardToHtml(c);
+    });
+    return html;
+  }
+
+  function start(){
+    clearGameArea();
+    const area = document.getElementById('game-area');
+    bet = 0;
+
+    const balanceDiv = document.createElement('div');
+    balanceDiv.textContent = `Balance: $${balance.toLocaleString()}`;
+    area.appendChild(balanceDiv);
+
+    const betLabel = document.createElement('label');
+    betLabel.textContent = 'Place your bet: ';
+    const betInput = document.createElement('input');
+    betInput.type = 'number';
+    betInput.min = 1;
+    betInput.max = balance;
+    betInput.value = 10;
+    betLabel.appendChild(betInput);
+    area.appendChild(betLabel);
+
+    const betBtn = createButton('Bet', () => {
+      let val = parseInt(betInput.value);
+      if(isNaN(val) || val < 1 || val > balance){
+        alert('Invalid bet amount');
+        return;
+      }
+      bet = val;
+      balance -= bet;
+      saveState();
+      updateBalanceDisplay();
+      dealInitial();
+      renderGame();
+    });
+    area.appendChild(betBtn);
+
+    const cardsDiv = document.createElement('div');
+    cardsDiv.id = 'cards-area';
+    cardsDiv.style.marginTop = '15px';
+    area.appendChild(cardsDiv);
+
+    const actionsDiv = document.createElement('div');
+    actionsDiv.id = 'actions-area';
+    area.appendChild(actionsDiv);
+
+    const msgDiv = document.createElement('div');
+    msgDiv.id = 'message-area';
+    msgDiv.style.marginTop = '10px';
+    area.appendChild(msgDiv);
+
+    function renderGame(){
+      cardsDiv.innerHTML = `<b>Dealer:</b> ${renderCards(dealerCards, true)}<br/><b>You:</b> ${renderCards(playerCards)}`;
+      actionsDiv.innerHTML = '';
+      msgDiv.textContent = '';
+
+      let playerVal = handValue(playerCards);
+      if(playerVal === 21){
+        finishRound(true);
+        return;
+      }
+      if(playerVal > 21){
+        finishRound(false);
+        return;
+      }
+
+      let hitBtn = createButton('Hit', () => {
+        playerCards.push(deck.pop());
+        renderGame();
+      });
+      let standBtn = createButton('Stand', () => {
+        dealerTurn();
+      });
+      actionsDiv.appendChild(hitBtn);
+      actionsDiv.appendChild(standBtn);
+    }
+
+    function dealerTurn(){
+      while(handValue(dealerCards) < 17){
+        dealerCards.push(deck.pop());
+      }
+      renderGameFinal();
+    }
+
+    function renderGameFinal(){
+      cardsDiv.innerHTML = `<b>Dealer:</b> ${renderCards(dealerCards)}<br/><b>You:</b> ${renderCards(playerCards)}`;
+      actionsDiv.innerHTML = '';
+      const dealerVal = handValue(dealerCards);
+      const playerVal = handValue(playerCards);
+      msgDiv.textContent = '';
+
+      if(dealerVal > 21 || playerVal > dealerVal) {
+        msgDiv.textContent = `You win! You won $${bet * 2}`;
+        balance += bet * 2;
+      } else if(dealerVal === playerVal){
+        msgDiv.textContent = `Push (tie). You get back your bet.`;
+        balance += bet;
+      } else {
+        msgDiv.textContent = `You lose.`;
+      }
+      saveState();
+      updateBalanceDisplay();
+
+      const againBtn = createButton('Play Again', start);
+      actionsDiv.appendChild(againBtn);
+    }
+  }
+
+  return {start};
+})();
+
+// --- Roulette ---
+const Roulette = (() => {
+  const REDS = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+  const BLACKS = Array.from({length: 36}, (_,i) => i+1).filter(n => !REDS.includes(n));
+  let bets = [];
+  let betAmount = 0;
+
+  const payouts = {
+    number: 35,
+    color: 1,
+    evenodd: 1,
+    dozen: 2,
+    column: 2,
+    range: 1
+  };
+
+  function color
